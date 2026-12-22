@@ -3,6 +3,8 @@ using Ledger.API.Common;
 using Ledger.API.Extensions;
 using Ledger.Application.Extensions;
 using Ledger.Infrastructure.Extensions;
+using Ledger.Infrastructure.Persistence.Context;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,9 @@ builder.Services.AddApplication(Assembly.Load("Ledger.Application"));
 builder.Services.AddInfrastructure(configuration, builder.Environment, Assembly.Load("Ledger.Infrastructure"));
 
 builder.Services.AddEndpoints();
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<LedgerDbContext>(tags: ["ready"]);
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -30,6 +35,9 @@ var logger = app.Services.GetRequiredService<ILogger<Program>>();
 app.UseCors("Development");
 
 app.RegisterMinimalEndpoints();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
 
 if (app.Environment.IsDevelopment())
 {
@@ -48,8 +56,6 @@ if (app.Environment.IsProduction())
 {
     app.Services.ApplyPendingMigrations();
 }
-
-app.UseHttpsRedirection();
 
 try
 {
