@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Npgsql;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
@@ -27,6 +28,7 @@ public static class ObservabilityExtensions
                 .AddNpgsqlInstrumentation()
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
+                .AddView(TrimHistograms)
                 .AddOtlpExporter());
     }
 
@@ -49,4 +51,12 @@ public static class ObservabilityExtensions
             o.UseUtcTimestamp = !builder.Environment.IsDevelopment();
         });
     }
+
+    private static MetricStreamConfiguration? TrimHistograms(Instrument instrument) => instrument switch
+    {
+        { Name: "http.server.request.duration" or "http.client.request.duration" }
+            => new ExplicitBucketHistogramConfiguration { Boundaries = [0.05, 0.25, 1, 5] },
+        Histogram<double> or Histogram<long> or Histogram<int> => MetricStreamConfiguration.Drop,
+        _ => null
+    };
 }
