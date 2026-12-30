@@ -1,5 +1,4 @@
 using System.Reflection;
-using Ledger.API.Common;
 using Ledger.API.Extensions;
 using Ledger.Application.Extensions;
 using Ledger.Infrastructure.Extensions;
@@ -13,8 +12,6 @@ var configuration = builder.SetupConfiguration();
 
 builder.AddLogging();
 builder.Services.AddObservability();
-
-builder.Services.AddCorsPolicy();
 
 builder.Services.AddAuthentication(configuration);
 
@@ -31,8 +28,6 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
-
-app.UseCors("Development");
 
 app.RegisterMinimalEndpoints();
 
